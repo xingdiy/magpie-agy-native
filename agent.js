@@ -21,9 +21,9 @@ export const agent = {
   format: "json",
   ua: ["magpie-agy-native"],
   notice:
-    "Restart Antigravity (and open a new terminal for agy): magpie's models then follow Google's in its own model picker. " +
+    "Restart Antigravity (or click Restart on magpie's Antigravity page): magpie's models then follow Google's in its own model picker. " +
     "Switch the built-in Antigravity row off first, as Antigravity on a gateway asks Google for nothing. " +
-    "重启 Antigravity（agy 请新开终端）后，magpie 的模型会出现在它自带的模型列表里，排在 Google 模型之后；请先关掉内置的 Antigravity 那一行。",
+    "打开开关后会自动托管环境变量，重启 Antigravity（或在左侧「Antigravity」页点「一键重启生效」）即可使用；请先关掉内置的 Antigravity 那一行。",
 }
 
 export function connect({ gateway, models }) {

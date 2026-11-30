@@ -2,7 +2,7 @@
 
 简体中文 | [English](README.en.md)
 
-`magpie-agy-native` 是一个 [magpie](https://github.com/yetone/magpie) 插件，把 magpie 里的模型追加进 Antigravity 自带的模型列表，桌面 App 和终端里的 `agy` 都适用。
+`@magpie-community/agent-agy-native` 是一个 [magpie](https://github.com/yetone/magpie) 插件，把 magpie 里的模型追加进 Antigravity 自带的模型列表，桌面 App 和终端里的 `agy` 都适用。
 
 - Antigravity 保持 Google 登录，Google 的模型一个不少。
 - magpie 的模型排在 Google 模型后面，可以在模型选择器里直接选，也能担任 Orchestrator 的编排模型和执行模型。
@@ -14,25 +14,25 @@
 - 你用过 magpie 内置的 Antigravity 接入（网关模式），但不想丢掉 Google 登录。网关模式下 Antigravity 不再连 Google，Google 自己的模型，以及 `/boost`、`/teamwork` 等账号功能都会消失。
 - 你希望长对话按模型真实的上下文窗口压缩，而不是被卡在 256K。
 
-目前只支持 macOS：Linux 还没验收，Windows 暂不支持，原因见[需要注意什么](#需要注意什么)。
+支持 macOS 和 Windows。macOS 已验收；Windows 已验证（Antigravity 桌面版与新终端里的 `agy`），开启开关后插件自动托管用户级 `CLOUD_CODE_URL` 环境变量（关闭开关时自动清除），平时直接开原版 Antigravity 即可生效，同时在 magpie 左侧 **Antigravity** 页面提供「一键重启生效」按钮。Linux 走的是同一条路径，但还没验收。详见[需要注意什么](#需要注意什么)。
 
 如果你介意 Google 能看出你的客户端和原版不同，就不适合用它，具体差异也在[需要注意什么](#需要注意什么)里。
 
 ## 如何快速开始
 
-前提：macOS，已安装 Antigravity 和 magpie，且 magpie 正在运行。已验证的版本：Antigravity 2.36.0、agy 1.5.20、magpie 0.1.5070。
+前提：macOS 或 Windows，已安装 Antigravity 和 magpie，且 magpie 正在运行。已验证的版本：Antigravity 2.36.0、agy 1.5.20、magpie 0.1.5070。
 
 1. 如果 magpie 的 **Agents** 页里，内置的 **Antigravity** 那一行是打开的，先关掉它。
-2. 安装插件。`magpie` 不在 PATH 里时，改用 `/Applications/magpie.app/Contents/MacOS/magpie`：
+2. 安装插件。在 **Plugins › Discover** 里搜 **Antigravity · native + magpie** 点安装，或用命令行（`magpie` 不在 PATH 里时，macOS 改用 `/Applications/magpie.app/Contents/MacOS/magpie`，Windows 改用 `%LOCALAPPDATA%\Programs\magpie\magpie.com`）：
 
    ```sh
-   magpie plugin add github:hina1016/magpie-agy-native
+   magpie plugin add @magpie-community/agent-agy-native
    ```
 
-   连不上 GitHub 的话，可以先把仓库下载到本地，再用 `magpie plugin add <本地路径>` 安装。
+   也可以直接从本地目录添加：`magpie plugin add <本地插件目录>`，无需额外安装脚本。
 
-3. 在 **Agents** 页打开 **Antigravity · native + magpie**。
-4. 重启 Antigravity；用 `agy` 的话，新开一个终端。
+3. 在 **Agents** 页打开 **Antigravity · native + magpie**（本地端点就绪后会自动托管环境）。
+4. 重启 Antigravity 使新模型生效：可直接打开 magpie 左侧边栏的 **Antigravity** 页面点击 **「一键重启生效」**（自动关闭旧窗口并重新启动），之后平时直接点桌面/任务栏原版图标即可生效；使用 `agy` 请新开终端。
 5. 打开 Antigravity 的模型选择器，Google 模型后面就是 magpie 的模型，带 `magpie` 标签。在终端里，可以用 `agy models` 查看列表，用 `agy --model magpie-…` 指定模型。
 
 **换注入的模型**：在 Agents 页这一行的「模型列表 → 筛选」里勾选，然后重启 Antigravity。
@@ -55,7 +55,7 @@ tail -f ~/.config/magpie/agy-native/daemon.log
 
 ### 选项
 
-用 `magpie plugin options magpie-agy-native '{…}'` 设置，或者在插件页点「选项」。
+用 `magpie plugin options @magpie-community/agent-agy-native '{…}'` 设置，或者在插件页点「选项」。
 
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
@@ -66,12 +66,13 @@ tail -f ~/.config/magpie/agy-native/daemon.log
 | `upstream` | `https://daily-cloudcode-pa.googleapis.com` | Google Cloud Code 的地址。 |
 | `proxy` | 空 | 连接 Google 时用的 HTTP 代理；留空则使用 `HTTPS_PROXY`。 |
 | `apiProvider` | `API_PROVIDER_OPENAI_RESPONSES_VERTEX` | 注入条目声明的 apiProvider。改成 Google 系的值，会重新受 256K 上限约束。 |
+| `appPath` | 空 | Antigravity 可执行文件的自定义路径（便携版或非默认目录时使用）；留空自动探测。 |
 
 工作原理和实现细节见 [docs/DESIGN.md](docs/DESIGN.md)。
 
 ## 需要注意什么
 
-- **平台**：只在 macOS（Apple Silicon）上验证过。Linux 走的是同一条路径，但还没验收。Windows 暂不支持：插件通过 shell 配置文件把 `CLOUD_CODE_URL` 交给 Antigravity，而 Windows 上的 Antigravity 不从 shell 读取环境，需要换一种传入方式，这部分还没做。
+- **平台**：macOS 已验收；Windows 已验证（Antigravity 桌面版与 `agy`，端点、模型注入和转发都正常）。Windows 上开启开关后插件自动写入并广播用户级 `CLOUD_CODE_URL` 环境变量，关闭开关（或把 `shell` 设为 `off`）时自动删除，不留残留；同时可在左侧 **Antigravity** 页面一键重启生效。Linux 走的是同一条路径，但还没验收。
 - **依赖未公开的机制**：改道靠的是 Antigravity 语言服务认的环境变量 `CLOUD_CODE_URL`。Google 没有公开这个变量，新版本可能会去掉。去掉之后，插件只是不再生效，Antigravity 本身照常可用。
 - **与网关模式互斥**：magpie 内置的 Antigravity 那一行（网关模式）开着时，Antigravity 不连 Google，插件也就无从追加。
 - **会改 shell 配置**：

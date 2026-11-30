@@ -108,3 +108,94 @@ test('options changed: the endpoint hands over to a new one instead of being sto
   assert.ok(logs.some(line => line.includes('updating the endpoint') && line.includes('options changed')), logs.join('\n'))
   assert.ok(!logs.some(line => line.includes('restarting the endpoint')), logs.join('\n'))
 })
+
+test('a launch request in plugins.json starts Antigravity once and keeps the daemon running', async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-native-home-'))
+  const state = path.join(home, '.config', 'magpie', 'agy-native.json')
+  const data = path.join(home, '.config', 'magpie', 'agy-native')
+  const pluginsPath = path.join(home, '.config', 'magpie', 'plugins.json')
+  const pluginDir = path.join(home, 'plugin-dir')
+  fs.mkdirSync(path.dirname(state), { recursive: true })
+  fs.writeFileSync(state, JSON.stringify({ enabled: true, gatewayUrl: 'http://127.0.0.1:9', gatewayKey: 'k', models: [{ id: 'a/b', name: 'B' }] }))
+  const port = await freePort()
+  const staleTs = Date.now() - 5 * 60 * 1000
+  fs.writeFileSync(pluginsPath, JSON.stringify({
+    plugins: [{ spec: pluginDir, options: { port, upstream: 'http://127.0.0.1:9', shell: 'off', _launch: { ts: staleTs } } }],
+  }))
+  const env = { PATH: process.env.PATH, HOME: home, AGY_NATIVE_STATE: state, AGY_NATIVE_DATA: data, AGY_NATIVE_PLUGINS: pluginsPath }
+  const launched = []
+  const supervisor = startSupervisor({
+    options: { port, upstream: 'http://127.0.0.1:9', shell: 'off' },
+    env, home, pluginDir,
+    execPath: process.execPath, checkEvery: 200,
+    launcher: {
+      find: () => ({ ok: true, target: '/fake/Antigravity', source: 'auto' }),
+      restart: async ({ port: p, appPath }) => {
+        launched.push({ port: p, appPath })
+        return { ok: true, restarted: true, pid: 7777, target: '/fake/Antigravity', url: `http://127.0.0.1:${p}` }
+      },
+    },
+  })
+  t.after(() => {
+    supervisor.stop()
+    try {
+      process.kill(Number(fs.readFileSync(path.join(data, 'daemon.pid'), 'utf8')))
+    } catch {}
+  })
+
+  const first = await waitFor(() => health(port))
+  assert.equal(launched.length, 0, 'stale launch timestamps from before startup are ignored')
+
+  const freshTs = Date.now()
+  fs.writeFileSync(pluginsPath, JSON.stringify({
+    plugins: [{ spec: pluginDir, options: { port, upstream: 'http://127.0.0.1:9', shell: 'off', appPath: '/custom/agy', _launch: { ts: freshTs } } }],
+  }))
+  await supervisor.ensure()
+  await supervisor.ensure()
+  assert.equal(launched.length, 1, 'a launch timestamp fires strictly once')
+  assert.equal(launched[0].port, port)
+  assert.equal(launched[0].appPath, '/custom/agy')
+  assert.equal((await health(port)).pid, first.pid, 'launching Antigravity does not restart the daemon')
+  const savedLaunch = JSON.parse(fs.readFileSync(path.join(data, 'last-launch.json'), 'utf8'))
+  assert.equal(savedLaunch.ts, freshTs)
+  assert.equal(savedLaunch.ok, true)
+})
+
+test('useWinEnv sets CLOUD_CODE_URL when connected and clears it when switched off', async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-native-home-'))
+  const state = path.join(home, '.config', 'magpie', 'agy-native.json')
+  const data = path.join(home, '.config', 'magpie', 'agy-native')
+  fs.mkdirSync(path.dirname(state), { recursive: true })
+  fs.writeFileSync(state, JSON.stringify({ enabled: true, gatewayUrl: 'http://127.0.0.1:9', gatewayKey: 'k', models: [] }))
+  const port = await freePort()
+  const env = { PATH: process.env.PATH, HOME: home, AGY_NATIVE_STATE: state, AGY_NATIVE_DATA: data }
+  const synced = []
+  let current = ''
+  const supervisor = startSupervisor({
+    options: { port, upstream: 'http://127.0.0.1:9' },
+    env, home, useWinEnv: true,
+    winEnv: {
+      sync(want) {
+        if (current === want) return { changed: false, active: Boolean(want), value: want }
+        current = want
+        synced.push(want)
+        return { changed: true, active: Boolean(want), value: want }
+      },
+    },
+    execPath: process.execPath, checkEvery: 200,
+  })
+  t.after(() => {
+    supervisor.stop()
+    try {
+      process.kill(Number(fs.readFileSync(path.join(data, 'daemon.pid'), 'utf8')))
+    } catch {}
+  })
+
+  await waitFor(() => health(port))
+  await supervisor.ensure()
+  assert.deepEqual(synced, [`http://127.0.0.1:${port}`])
+
+  fs.writeFileSync(state, '{}')
+  await supervisor.ensure()
+  assert.deepEqual(synced, [`http://127.0.0.1:${port}`, ''])
+})

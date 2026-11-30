@@ -39,20 +39,25 @@ test('the entry exports the plugin function alone, which serves no provider', ()
   assert.equal(typeof exported[0][1], 'function')
 })
 
-test('package.json declares the agent and the entry', () => {
+test('package.json declares the agent, page and entry', () => {
   const pkg = JSON.parse(read('package.json'))
   assert.equal(pkg.version, VERSION)
   assert.equal(pkg.main, './index.mjs')
   assert.equal(pkg.magpie.agent, './agent.js')
-  for (const file of ['index.mjs', 'agent.js', 'daemon.mjs']) assert.ok(pkg.files.includes(file))
+  assert.equal(pkg.magpie.page.file, 'page/index.html')
+  assert.equal(pkg.magpie.page.icon, 'page/icon.svg')
+  for (const file of ['index.mjs', 'agent.js', 'daemon.mjs', 'page/']) assert.ok(pkg.files.includes(file))
+  assert.ok(!pkg.files.some(f => f.endsWith('.cmd')), 'no platform .cmd scripts should be packaged')
 })
 
 test("the plugin's icon is icon.svg, in the form magpie takes", () => {
   const pkg = JSON.parse(read('package.json'))
   const svg = fs.readFileSync(new URL('../icon.svg', import.meta.url))
+  const pageSvg = fs.readFileSync(new URL('../page/icon.svg', import.meta.url))
   assert.equal(pkg.magpie.icon, 'data:image/svg+xml;base64,' + svg.toString('base64'))
   assert.ok(pkg.magpie.icon.length < 1024 * 1024, 'magpie takes an icon of 1 MB at most')
   assert.ok(pkg.files.includes('icon.svg'))
+  assert.equal(pageSvg.equals(svg), true, 'page/icon.svg stays identical to icon.svg')
   assert.equal(agent.icon, pkg.magpie.icon, "the agent row's picture is the same, given in agent.js since a row takes none from package.json")
 })
 

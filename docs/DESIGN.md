@@ -16,7 +16,10 @@
 | `lib/gemini.mjs` | 端点 | Cloud Code 请求与 magpie Gemini 接口之间的转换。 |
 | `lib/signatures.mjs` | 端点 | 推理签名的保管与还原。 |
 | `lib/handover.mjs` | 端点、看护进程 | 新旧端点交接时用的锁文件。 |
-| `lib/shell.mjs` | 看护进程 | shell 配置块的写入与移除。 |
+| `lib/shell.mjs` | 看护进程 | shell 配置块的写入与移除（macOS / Linux）。 |
+| `lib/winenv.mjs` | 看护进程 | Windows 用户级 `CLOUD_CODE_URL` 环境变量的自动同步与清理。 |
+| `lib/launcher.mjs` | 看护进程 | 自动探测并一键重启官方 Antigravity 桌面端。 |
+| `page/` | magpie 侧边栏页（沙箱） | 提供状态概览、自定义路径与「一键重启生效」按钮；通过 `magpie.options.set` 与看护进程联动。 |
 | `lib/upstream.mjs` | 端点 | 基于 `fetch` 的上游请求；在 Bun 下支持 HTTP 代理。 |
 
 ## 改道

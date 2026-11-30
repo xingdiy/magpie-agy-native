@@ -19,7 +19,7 @@ test('the block sets CLOUD_CODE_URL only while the endpoint answers', () => {
   assert.match(blockFor('fish', 1, 'all'), /set -gx CLOUD_CODE_URL http:\/\/127\.0\.0\.1:1/)
 })
 
-test('the sh block is valid shell and exports nothing while the endpoint is down', () => {
+test('the sh block is valid shell and exports nothing while the endpoint is down', { skip: process.platform === 'win32' && 'no /bin/sh on Windows' }, () => {
   const dir = tmp()
   const rc = path.join(dir, 'rc.sh')
   fs.writeFileSync(rc, blockFor('sh', 9, 'all') + 'echo "url=${CLOUD_CODE_URL-unset}"\n')
@@ -37,7 +37,7 @@ test('withBlock adds, replaces and withoutBlock restores the file exactly', () =
   assert.equal(withoutBlock(original), original)
 })
 
-test('applyBlock writes through a linked profile, keeps a backup, and takes the block out', () => {
+test('applyBlock writes through a linked profile, keeps a backup, and takes the block out', { skip: process.platform === 'win32' && 'symlinks need privileges on Windows' }, () => {
   const dir = tmp()
   const real = path.join(dir, 'dotfiles', 'zshrc')
   fs.mkdirSync(path.dirname(real))

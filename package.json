@@ -1,10 +1,10 @@
 {
-  "name": "magpie-agy-native",
-  "version": "0.1.9",
+  "name": "@magpie-community/agent-agy-native",
+  "version": "0.1.11",
   "description": "magpie plugin: magpie's models in Antigravity's own model list (desktop app and agy CLI), beside Google's, with Google's sign-in kept",
   "type": "module",
   "main": "./index.mjs",
-  "files": ["index.mjs", "agent.js", "daemon.mjs", "icon.svg", "lib/", "docs/", "README.md", "README.en.md", "NOTICE.md", "LICENSE"],
+  "files": ["index.mjs", "agent.js", "daemon.mjs", "icon.svg", "lib/", "page/", "docs/", "README.md", "README.en.md", "NOTICE.md", "LICENSE"],
   "keywords": [
     "magpie",
     "magpie-agent",
@@ -15,15 +15,18 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hina1016/magpie-agy-native.git"
+    "url": "git+https://github.com/xingdiy/magpie-agy-native.git"
   },
-  "homepage": "https://github.com/hina1016/magpie-agy-native#readme",
-  "bugs": "https://github.com/hina1016/magpie-agy-native/issues",
+  "homepage": "https://github.com/xingdiy/magpie-agy-native#readme",
+  "bugs": "https://github.com/xingdiy/magpie-agy-native/issues",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "magpie": {
     "agent": "./agent.js",
@@ -33,13 +36,22 @@
       "en": "magpie's models in Antigravity's own model list, beside Google's, with Google's sign-in kept",
       "zh": "把 magpie 的模型追加进 Antigravity 自带的模型列表，Google 原生模型和登录都保留"
     },
+    "page": {
+      "title": "Antigravity",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "titles": {
+        "en": "Antigravity"
+      }
+    },
     "options": {
       "port": 47390,
       "shell": "all",
       "maxEntries": 120,
       "orchestrator": "both",
       "upstream": "https://daily-cloudcode-pa.googleapis.com",
-      "proxy": ""
+      "proxy": "",
+      "appPath": ""
     }
   }
 }

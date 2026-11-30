@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-`magpie-agy-native` is a [magpie](https://github.com/yetone/magpie) plugin that adds magpie's models to Antigravity's own model list, in the desktop app and in `agy` in the terminal.
+`@magpie-community/agent-agy-native` is a [magpie](https://github.com/yetone/magpie) plugin that adds magpie's models to Antigravity's own model list, in the desktop app and in `agy` in the terminal.
 
 - Antigravity stays signed in to Google, and none of Google's models go away.
 - magpie's models come after Google's. You can pick them in the model picker, and the Orchestrator can use them as its orchestrator or executor model.
@@ -14,25 +14,25 @@
 - You have tried magpie's built-in Antigravity integration (gateway mode) but want to keep your Google sign-in. In gateway mode Antigravity no longer talks to Google, so Google's own models and account features such as `/boost` and `/teamwork` go away.
 - You want long conversations compacted at the model's real context window instead of at 256K.
 
-Only macOS is supported for now: Linux hasn't been tested end to end, and Windows is not supported yet. See [Things to know](#things-to-know) for why.
+Supports macOS and Windows. macOS is verified end to end; Windows is verified for Antigravity and `agy` — switching the row on automatically manages the per-user `CLOUD_CODE_URL` environment variable (and removes it when switched off), and magpie's **Antigravity** sidebar page provides a one-click restart button. Linux takes the same route as macOS but hasn't been tested end to end. See [Things to know](#things-to-know).
 
 If you mind Google being able to tell your client from the stock one, this plugin is not for you. The differences are also under [Things to know](#things-to-know).
 
 ## Quick start
 
-Requirements: macOS, with Antigravity and magpie installed and magpie running. Tested with Antigravity 2.36.0, agy 1.5.20 and magpie 0.1.5070.
+Requirements: macOS or Windows, with Antigravity and magpie installed and magpie running. Tested with Antigravity 2.36.0, agy 1.5.20 and magpie 0.1.5070.
 
 1. If the built-in **Antigravity** row on magpie's **Agents** page is on, turn it off.
-2. Install the plugin. If `magpie` is not on your PATH, use `/Applications/magpie.app/Contents/MacOS/magpie`:
+2. Install the plugin from **Plugins › Discover** (search **Antigravity · native + magpie**), or via CLI (if `magpie` is not on PATH, use `/Applications/magpie.app/Contents/MacOS/magpie` on macOS or `%LOCALAPPDATA%\Programs\magpie\magpie.com` on Windows):
 
    ```sh
-   magpie plugin add github:hina1016/magpie-agy-native
+   magpie plugin add @magpie-community/agent-agy-native
    ```
 
-   If GitHub can't be reached from magpie, download the repository first and install it with `magpie plugin add <local path>`.
+   You can also add a local checkout directly with `magpie plugin add <local path>`.
 
-3. On the **Agents** page, turn on **Antigravity · native + magpie**.
-4. Restart Antigravity. For `agy`, open a new terminal.
+3. On the **Agents** page, turn on **Antigravity · native + magpie** (environment injection is managed automatically once the local endpoint is up).
+4. Restart Antigravity — either click **Restart** on magpie's **Antigravity** sidebar page (which closes any running window and relaunches it) or restart the stock app normally; for `agy`, open a new terminal.
 5. Open Antigravity's model picker: magpie's models come after Google's, tagged `magpie`. In a terminal, `agy models` lists them and `agy --model magpie-…` picks one.
 
 **To change which models are added**: tick them in the row's model list filter on the Agents page, then restart Antigravity.
@@ -55,23 +55,24 @@ tail -f ~/.config/magpie/agy-native/daemon.log
 
 ### Options
 
-Set them with `magpie plugin options magpie-agy-native '{…}'`, or with Options on the plugin page.
+Set them with `magpie plugin options @magpie-community/agent-agy-native '{…}'`, or with Options on the plugin page.
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `port` | `47390` | Port of the local endpoint, which listens on 127.0.0.1 only. |
-| `shell` | `all` | `all`: every interactive shell exports `CLOUD_CODE_URL`, so `agy` in a terminal gets the models too; `app`: the Antigravity app only; `off`: shell profiles are left alone and you set `CLOUD_CODE_URL` yourself. |
+| `shell` | `all` | `all`: export `CLOUD_CODE_URL` for both the app and new terminals (macOS/Linux shell profiles, Windows per-user env); `app`: macOS/Linux app-only; `off`: do not touch shell profiles or Windows user env. |
 | `maxEntries` | `120` | The most entries to add; each reasoning level counts as one. |
 | `orchestrator` | `both` | The Orchestrator roles magpie models can take: `both` (orchestrator and executor), `executors` (executor only), or `off` (neither; flag polls are then no longer kept on Cloud Code, see below). |
 | `upstream` | `https://daily-cloudcode-pa.googleapis.com` | Google's Cloud Code address. |
 | `proxy` | empty | HTTP proxy for the connection to Google; when empty, `HTTPS_PROXY` is used. |
 | `apiProvider` | `API_PROVIDER_OPENAI_RESPONSES_VERTEX` | The apiProvider the added entries declare. A Google one brings the 256K cap back. |
+| `appPath` | empty | Custom path to the Antigravity executable (for portable or non-default installs); auto-detected when empty. |
 
 How it works, in detail: [docs/DESIGN.md](docs/DESIGN.md) (in Chinese).
 
 ## Things to know
 
-- **Platforms**: tested on macOS (Apple Silicon) only. Linux takes the same route but hasn't been tested end to end. Windows is not supported yet: the plugin hands `CLOUD_CODE_URL` to Antigravity through shell profiles, and Antigravity on Windows doesn't take its environment from a shell, so it needs another way in, which hasn't been built.
+- **Platforms**: macOS (Apple Silicon) and Windows are verified. On Windows, turning the row on automatically sets and broadcasts the per-user `CLOUD_CODE_URL` environment variable, and turning it off (or setting `shell: "off"`) removes it cleanly; magpie's **Antigravity** sidebar page also provides a one-click restart button. Linux takes the same route as macOS but hasn't been tested end to end.
 - **An undocumented mechanism**: the rerouting relies on `CLOUD_CODE_URL`, an environment variable Antigravity's language server honors. Google doesn't document it, and a later version may drop it. If that happens, the plugin just stops having an effect; Antigravity itself keeps working.
 - **Not together with gateway mode**: while magpie's built-in Antigravity row (gateway mode) is on, Antigravity doesn't talk to Google, so there is no Google catalogue to add to.
 - **It changes your shell profile**:
